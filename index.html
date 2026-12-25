@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#edf1e8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>方剂速查</title>
+<style>
+*{box-sizing:border-box} :root{color-scheme:light;--ink:#213a32;--muted:#64756c;--border:#dbe4d9;--green:#305f4a;--paper:#fff;--ground:#eff3ed}
+html{scroll-padding-top:16px}body{margin:0;background:var(--ground);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;-webkit-text-size-adjust:100%}main{width:min(100%,680px);margin:auto;padding:max(24px,env(safe-area-inset-top)) 18px max(35px,env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}h1{font-size:27px;letter-spacing:.8px;margin:0}.caption,.small{color:var(--muted);font-size:13px;line-height:1.65}.status{background:#dfe9dd;color:#365a42;font-size:12px;border-radius:100px;padding:7px 10px;white-space:nowrap}.card{background:var(--paper);border:1px solid var(--border);border-radius:17px;padding:17px;margin-bottom:14px;box-shadow:0 3px 10px #203a3108}
+.label{display:block;font-weight:600;margin:0 0 8px;color:#324f40;font-size:14px}input[type=search]{appearance:none;-webkit-appearance:none;width:100%;min-height:51px;padding:12px 14px;border:1.5px solid #96ae99;border-radius:11px;background:#fbfcfa;font:inherit;color:var(--ink);outline:none;padding-right:44px}input:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #8faf93;outline-offset:3px}.searchrow{position:relative}.clear{position:absolute;right:7px;top:7px;background:transparent;color:#64756c;border:0;min-width:38px;height:38px;border-radius:8px;font-size:23px;cursor:pointer}.small{margin:8px 0 12px}
+.filters{display:flex;gap:7px;flex-wrap:wrap}.filter{border:1px solid #dce6dc;background:#f9faf7;color:#4c6653;border-radius:100px;padding:8px 13px;font:inherit;font-size:13px;cursor:pointer}.filter[aria-pressed=true]{background:var(--green);border-color:var(--green);color:white;font-weight:600}
+.statusline{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:6px 0 11px;font-size:14px;color:#556d5c}.statusline button{background:none;color:#34644b;border:0;font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.result{padding:18px}.result h2{margin:0;color:#183e2b;font-size:24px;line-height:1.35}.resulthead{display:flex;gap:12px;justify-content:space-between;align-items:flex-start;margin-bottom:15px}.resulthead .num{color:#697c70;font-size:12px;margin-top:5px}.result dl{margin:0}.result dt{font-size:13px;font-weight:700;color:#52735c;margin:12px 0 5px}.result dd{font-size:16px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;border-bottom:1px solid #e9eee7;padding:0 0 12px}.result dd:last-child{border:0;padding-bottom:0}
+mark{background:#fce8a2;color:inherit;border-radius:3px;padding:0 1px}.copy{border:1px solid #dce8dc;border-radius:8px;background:#f7faf7;color:#42654c;font:inherit;font-size:13px;padding:8px 10px;cursor:pointer;white-space:nowrap}
+.empty{text-align:center;padding:28px 16px;color:#65796b}.empty strong{color:#304e3a;display:block;font-size:17px;margin-bottom:10px}.srcsummary{font-size:15px;font-weight:600;cursor:pointer;line-height:1.55}.primary{width:100%;padding:13px;background:var(--green);color:white;border:0;border-radius:10px;font-weight:600;font-size:16px;cursor:pointer;margin-top:10px}.secondary{background:#e6eee4;color:#305f4a}.primary:disabled{opacity:.5;cursor:default}
+textarea{resize:vertical;width:100%;font:inherit;min-height:120px;border:1px solid #bfcfbe;border-radius:10px;padding:10px;background:#fafcf9;color:var(--ink)}.foot{font-size:12px;color:#63766a;text-align:center;line-height:1.6;margin:18px 12px}.error{color:#a53727}.good{color:#315e43}.sourceName{overflow-wrap:anywhere}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1>方剂速查</h1><div class="caption">名称 · 组成 · 功效 · 主治</div></div><div id="offline" class="status">检查离线状态…</div></header>
+<section class="card" aria-label="检索方剂">
+<label for="query" class="label">输入关键词</label>
+<div class="searchrow"><input type="search" id="query" placeholder="如：黄连 吴茱萸" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button class="clear" id="clear" type="button" aria-label="清空关键词" hidden>×</button></div>
+<p class="small">多个词用空格或逗号隔开，必须全部匹配。</p>
+<div class="filters" aria-label="检索范围" id="filters">
+<button class="filter" data-field="all" aria-pressed="true">全部</button><button class="filter" data-field="name" aria-pressed="false">方名</button><button class="filter" data-field="composition" aria-pressed="false">组成</button><button class="filter" data-field="effect" aria-pressed="false">功效</button><button class="filter" data-field="indication" aria-pressed="false">主治</button>
+</div>
+</section>
+<div class="statusline"><span id="count" role="status">正在读取方剂库…</span><button id="browse" type="button" hidden>浏览全部</button></div>
+<div id="results"></div>
+<details class="card" id="settings">
+<summary class="srcsummary">管理方剂库</summary>
+<p id="source" class="small sourceName">请先导入方剂 TXT 文档。</p>
+<input type="file" id="file" accept=".txt,text/plain" hidden>
+<button class="primary" id="import" type="button">导入方剂 TXT</button>
+<details style="margin-top:14px"><summary class="caption" style="cursor:pointer">或粘贴原始文档文字</summary><textarea id="paste" placeholder="将包含编号、方名和三个字段的原文粘贴在此" aria-label="方剂原文"></textarea><button class="primary secondary" id="pasteBtn" type="button">导入粘贴的文字</button></details>
+<p class="small" id="importMessage" aria-live="polite"></p>
+</details>
+<p class="foot">仅检索所导入的资料，不生成处方或用药建议。内容未进行医学审核，学习参考请核对原文。清除网站数据后需重新导入。</p>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const STORAGE='formula-search-private-data-v1';
+const FIELDS=['name','composition','effect','indication'];
+const labels={name:'方名',composition:'组成',effect:'功效',indication:'主治'};
+const mapping={'组成':'composition','功效':'effect','主治':'indication'};
+const normalize=s=>String(s).normalize('NFKC').toLowerCase();
+let records=[], sourceName='', field='all', browsing=false, busy=false;
+
+// The source has numbered Markdown headings followed by three labeled lines.
+function parseFormulas(text){
+ const lines=String(text).replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').split('\n');
+ const arr=[], numbers=new Set(), names=new Set();
+ let current=null;
+ function finish(){
+  if(!current)return;
+  for(const key of FIELDS)if(typeof current[key]!=='string'||!current[key].trim())throw new Error('第 '+current.id+' 条「'+current.name+'」缺少'+labels[key]);
+  if(numbers.has(current.id))throw new Error('编号重复：'+current.id);
+  if(names.has(current.name))throw new Error('方名重复：'+current.name);
+  if(current.id!==arr.length+1)throw new Error('编号不连续：预计 '+(arr.length+1)+'，实际 '+current.id);
+  numbers.add(current.id);names.add(current.name);arr.push(current);
+  current=null;
+ }
+ for(const line of lines){
+  const heading=line.match(/^\s*(\d+)[.、]\s*\*\*(.+?)\*\*\s*$/);
+  if(heading){finish();current={id:Number(heading[1]),name:heading[2].trim()};continue;}
+  const f=line.match(/^\s*-\s*\*\*(组成|功效|主治)\*\*\s*[:：]\s*(.*?)\s*$/);
+  if(f&&current){
+   const key=mapping[f[1]];if(Object.prototype.hasOwnProperty.call(current,key))throw new Error('第 '+current.id+' 条重复字段：'+f[1]);
+   current[key]=f[2];
+  }
+ }
+ finish();
+ if(!arr.length)throw new Error('未找到带编号、方名和组成、功效、主治的条目。请选用原 TXT 文档。');
+ return arr;
+}
+function termsFor(query){return [...new Set(normalize(query).split(/[\s,，、;；|｜+＋/／]+/u).filter(Boolean))];}
+function indexRecords(list){return list.map(item=>({...item,normalized:Object.fromEntries(FIELDS.map(k=>[k,normalize(item[k])]))}));}
+function searchRecords(list,terms,key){
+ if(!terms.length)return list;
+ const keys=key==='all'?FIELDS:[key];
+ return list.filter(item=>terms.every(term=>keys.some(k=>item.normalized[k].includes(term))))
+ .map(item=>({item,score:terms.reduce((sum,t)=>sum+(item.normalized.name===t?100:item.normalized.name.includes(t)?15:0),0)}))
+ .sort((a,b)=>b.score-a.score||a.item.id-b.item.id).map(x=>x.item);
+}
+function highlighted(el,text,terms){
+ const original=String(text);if(!terms.length){el.textContent=original;return;}
+ // Build literal highlight ranges, mapping normalized characters back to original UTF-16 indices.
+ let norm='', starts=[], ends=[], pos=0;
+ for(const ch of original){const part=normalize(ch);for(let i=0;i<part.length;i++){starts.push(pos);ends.push(pos+ch.length);}norm+=part;pos+=ch.length;}
+ const ranges=[];for(const term of terms){let p=0;while((p=norm.indexOf(term,p))!==-1){ranges.push([starts[p],ends[p+term.length-1]]);p+=term.length;}}
+ ranges.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const merged=[];
+ for(const r of ranges){const last=merged[merged.length-1];if(last&&r[0]<=last[1])last[1]=Math.max(last[1],r[1]);else merged.push(r);}
+ let cursor=0;for(const [a,b] of merged){el.append(document.createTextNode(original.slice(cursor,a)));const m=document.createElement('mark');m.textContent=original.slice(a,b);el.append(m);cursor=b;}
+ el.append(document.createTextNode(original.slice(cursor)));
+}
+function empty(title,body){const div=document.createElement('div'); div.className='card empty';const strong=document.createElement('strong');strong.textContent=title;const p=document.createElement('div');p.textContent=body;div.append(strong,p);$('results').append(div);}
+function updateSource(){
+ $('source').textContent=records.length?'已保存 '+records.length+' 首 · '+sourceName+'（仅保存在本机）':'请先导入方剂 TXT 文档。';
+ $('settings').open=!records.length;
+}
+function render(){
+ let terms=termsFor($('query').value);$('clear').hidden=!$('query').value;
+ const target=$('results');target.replaceChildren();
+ $('browse').hidden=!records.length||!!terms.length||browsing;
+ if(!records.length){$('count').textContent='尚未导入方剂库';empty('请先导入文档','展开下方「管理方剂库」，选择原 TXT 文件。');return;}
+ if(!terms.length&&!browsing){$('count').textContent='已收录 '+records.length+' 首方剂';empty('开始检索','可输入方名、药材名、功效或主治关键词。');return;}
+ const matches=searchRecords(records,terms,field);
+ $('count').textContent=terms.length?'找到 '+matches.length+' 首匹配方剂':'全部 '+matches.length+' 首方剂';
+ if(!matches.length){empty('未找到匹配方剂','请减少关键词、检查文字，或切换到「全部」。');return;}
+ const fragment=document.createDocumentFragment();
+ const hl=(k)=>field==='all'||field===k?terms:[];
+ for(const item of matches){
+  const card=document.createElement('article');card.className='card result';
+  const head=document.createElement('div');head.className='resulthead';
+  const titleBlock=document.createElement('div');const title=document.createElement('h2');highlighted(title,item.name,hl('name'));
+  const num=document.createElement('div');num.className='num';num.textContent='原文第 '+item.id+' 条';titleBlock.append(title,num);
+  const copy=document.createElement('button');copy.type='button';copy.className='copy';copy.textContent='复制';copy.setAttribute('aria-label','复制 '+item.name);
+  copy.onclick=async()=>{
+   const text=[item.name,'组成：'+item.composition,'功效：'+item.effect,'主治：'+item.indication].join('\n');
+   try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);}else{const t=document.createElement('textarea');t.value=text;document.body.append(t);t.select();const ok=document.execCommand('copy');t.remove();if(!ok)throw Error();}copy.textContent='已复制';setTimeout(()=>copy.textContent='复制',1300);}
+   catch{copy.textContent='未复制';}
+  };head.append(titleBlock,copy);
+  const dl=document.createElement('dl');for(const k of FIELDS.slice(1)){const dt=document.createElement('dt');dt.textContent=labels[k];const dd=document.createElement('dd');highlighted(dd,item[k],hl(k));dl.append(dt,dd);}
+  card.append(head,dl);fragment.append(card);
+ }
+ target.append(fragment);
+}
+function setMessage(text,error=false){$('importMessage').textContent=text;$('importMessage').className='small '+(error?'error':'good');}
+function saveData(text,name){
+ const parsed=parseFormulas(text);
+ if(parsed.length!==228&&!confirm('此文档检测到 '+parsed.length+' 首，而不是原图库的 228 首。仍然导入吗？'))return false;
+ // Preserve the full data on device, including source record numbers.
+ const data=JSON.stringify({version:1,source:name,records:parsed});
+ localStorage.setItem(STORAGE,data);
+ records=indexRecords(parsed);sourceName=name;browsing=false;$('query').value='';
+ updateSource();render();setMessage('已保存 '+parsed.length+' 首方剂。');$('paste').value='';
+ return true;
+}
+async function importFile(file){
+ if(!file||busy)return;busy=true;$('import').disabled=true;$('pasteBtn').disabled=true;setMessage('正在读取…');
+ try{if(file.size>5*1024*1024)throw Error('请使用小于 5 MB 的 TXT 文档');saveData(await file.text(),file.name);}
+ catch(e){setMessage('导入失败：'+e.message+'。此前数据未替换。',true);$('settings').open=true;}
+ finally{busy=false;$('file').value='';$('import').disabled=false;$('pasteBtn').disabled=false;}
+}
+function loadData(){
+ try{const saved=localStorage.getItem(STORAGE);if(saved){const obj=JSON.parse(saved);if(obj.version!==1||!Array.isArray(obj.records)||!obj.records.every(x=>Number.isInteger(x.id)&&FIELDS.every(k=>typeof x[k]==='string')))throw Error('数据格式错误');records=indexRecords(obj.records);sourceName=String(obj.source||'方剂文档');}}
+ catch(e){setMessage('无法读取本机方剂库，请重新导入文档。',true);}
+ updateSource();render();
+}
+$('query').addEventListener('input',()=>{browsing=false;render();});
+$('query').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('query').blur();}});
+$('clear').onclick=()=>{$('query').value='';browsing=false;render();$('query').focus();};
+$('browse').onclick=()=>{browsing=true;render();};
+$('filters').addEventListener('click',e=>{const btn=e.target.closest('button[data-field]');if(!btn)return;field=btn.dataset.field;for(const b of $('filters').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===btn));render();});
+$('import').onclick=()=>$('file').click();
+$('file').onchange=()=>importFile($('file').files[0]);
+$('pasteBtn').onclick=()=>{if(busy)return;try{saveData($('paste').value,'粘贴的方剂文档');}catch(e){setMessage('导入失败：'+e.message+'。此前数据未替换。',true);$('settings').open=true;}};
+loadData();
+(async()=>{
+ if(!('serviceWorker' in navigator)){$('offline').textContent='需 HTTPS 启用离线';return;}
+ try{await navigator.serviceWorker.register('./sw.js');await navigator.serviceWorker.ready;$('offline').textContent='离线网页已就绪';}catch{$('offline').textContent='暂未启用离线';}
+})();
+</script>
+</body>
+</html>
